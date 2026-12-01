@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Timer</title>
+    <!-- Memuat Tailwind CSS untuk tata letak dan desain responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat font Inter dan JetBrains Mono untuk angka timer yang presisi (tabular-nums) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b; /* Hitam pekat yang elegan */
+            color: #ffffff;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Font khusus angka agar lebar tiap karakter sama dan tidak bergeser saat berdetak */
+        .timer-digits {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+
+        /* Animasi berkedip merah saat 10 detik terakhir */
+        @keyframes pulseDanger {
+            0%, 100% {
+                color: #ef4444; /* Merah terang */
+                text-shadow: 0 0 35px rgba(239, 68, 68, 0.7);
+            }
+            50% {
+                color: #7f1d1d; /* Merah gelap */
+                text-shadow: none;
+            }
+        }
+
+        .blink-red {
+            animation: pulseDanger 1s infinite ease-in-out;
+        }
+
+        /* Hilangkan panah default pada input number */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+    </style>
+</head>
+<body class="min-h-screen w-full flex flex-col items-center justify-center bg-black text-white p-4 sm:p-8 transition-colors duration-300" id="main-body">
+
+    <!-- ========================================== -->
+    <!-- 1. TAMPILAN PENGATURAN TIMER (SETUP VIEW)  -->
+    <!-- ========================================== -->
+    <div id="setup-view" class="w-full max-w-xl bg-zinc-950 border border-zinc-800 rounded-3xl p-6 sm:p-10 shadow-2xl transition-all duration-300">
+        <div class="text-center mb-8">
+            <span class="inline-block px-3 py-1 bg-zinc-900 border border-zinc-800 rounded-full text-xs font-semibold tracking-wider text-zinc-400 uppercase mb-3">
+                Pengaturan Waktu
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Atur Durasi Timer</h1>
+            <p class="text-zinc-400 text-sm mt-2">Masukkan durasi waktu yang akan digunakan</p>
+        </div>
+
+        <!-- Input Jam, Menit, Detik -->
+        <div class="grid grid-cols-3 gap-3 sm:gap-5 mb-6">
+            <!-- Jam -->
+            <div class="flex flex-col items-center bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 focus-within:border-white transition-colors">
+                <label for="input-hours" class="text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">Jam</label>
+                <input type="number" id="input-hours" min="0" max="99" value="00" 
+                    class="timer-digits w-full bg-transparent text-center text-3xl sm:text-5xl font-bold text-white focus:outline-none"
+                    onblur="formatInput(this)" onfocus="this.select()">
+            </div>
+
+            <!-- Menit -->
+            <div class="flex flex-col items-center bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 focus-within:border-white transition-colors">
+                <label for="input-minutes" class="text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">Menit</label>
+                <input type="number" id="input-minutes" min="0" max="59" value="05" 
+                    class="timer-digits w-full bg-transparent text-center text-3xl sm:text-5xl font-bold text-white focus:outline-none"
+                    onblur="formatInput(this)" onfocus="this.select()">
+            </div>
+
+            <!-- Detik -->
+            <div class="flex flex-col items-center bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 focus-within:border-white transition-colors">
+                <label for="input-seconds" class="text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">Detik</label>
+                <input type="number" id="input-seconds" min="0" max="59" value="00" 
+                    class="timer-digits w-full bg-transparent text-center text-3xl sm:text-5xl font-bold text-white focus:outline-none"
+                    onblur="formatInput(this)" onfocus="this.select()">
+            </div>
+        </div>
+
+        <!-- Tombol Preset Cepat -->
+        <div class="mb-8">
+            <p class="text-xs text-zinc-500 text-center mb-3 uppercase tracking-wider font-medium">Pilihan Cepat</p>
+            <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" onclick="setPreset(0, 0, 15)" class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95">
+                    15 Detik
+                </button>
+                <button type="button" onclick="setPreset(0, 1, 0)" class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95">
+                    1 Menit
+                </button>
+                <button type="button" onclick="setPreset(0, 3, 0)" class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95">
+                    3 Menit
+                </button>
+                <button type="button" onclick="setPreset(0, 5, 0)" class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95">
+                    5 Menit
+                </button>
+                <button type="button" onclick="setPreset(0, 10, 0)" class="px-3.5 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 text-xs sm:text-sm font-medium rounded-xl transition-all active:scale-95">
+                    10 Menit
+                </button>
+            </div>
+        </div>
+
+        <!-- Pesan Error Validasi (Tersembunyi secara default) -->
+        <div id="error-box" class="hidden mb-6 p-3.5 bg-red-950/60 border border-red-800/80 rounded-xl text-red-300 text-sm text-center">
+            Silakan masukkan durasi waktu minimal 1 detik.
+        </div>
+
+        <!-- Tombol Start -->
+        <button type="button" id="btn-start" onclick="startTimer()" 
+            class="w-full py-4 sm:py-5 bg-white hover:bg-zinc-200 text-black font-bold text-lg sm:text-xl rounded-2xl shadow-lg transition-all transform active:scale-[0.98] flex items-center justify-center gap-3 cursor-pointer">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 fill-current" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"/>
+            </svg>
+            START TIMER
+        </button>
+
+        <!-- Tombol Tes Suara -->
+        <div class="mt-4 text-center">
+            <button type="button" onclick="testAudio()" class="text-xs text-zinc-500 hover:text-zinc-300 underline transition-colors">
+                Tes Suara Beep & Bel Waktu Habis
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 2. TAMPILAN TIMER BERJALAN (RUNNING VIEW)  -->
+    <!-- ========================================== -->
+    <div id="timer-view" class="hidden w-full h-full flex flex-col items-center justify-between min-h-[85vh] py-6">
+        
+        <!-- Bagian Atas: Status Lomba & Tombol Fullscreen -->
+        <div class="w-full max-w-6xl flex items-center justify-between px-2">
+            <div id="status-badge" class="flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-zinc-900/90 border border-zinc-800">
+                <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="status-text" class="text-xs sm:text-sm font-medium text-zinc-300 tracking-wide uppercase">Waktu Berjalan</span>
+            </div>
+
+            <button type="button" onclick="toggleFullscreen()" title="Layar Penuh"
+                class="p-2.5 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                </svg>
+            </button>
+        </div>
+
+        <!-- Bagian Tengah: Angka Timer Raksasa Clean -->
+        <div class="flex-1 flex flex-col items-center justify-center my-auto w-full px-2">
+            <div id="timer-display" class="timer-digits font-extrabold text-white tracking-tight text-center select-none transition-colors duration-200"
+                 style="font-size: clamp(4.5rem, 19vw, 18rem);">
+                05:00
+            </div>
+            
+            <!-- Sub-teks saat waktu habis -->
+            <div id="times-up-label" class="hidden mt-4 text-xl sm:text-3xl font-bold tracking-widest uppercase text-red-500 animate-bounce">
+                WAKTU HABIS!
+            </div>
+        </div>
+
+        <!-- Bagian Bawah: Kontrol Timer (Pause / Resume / Mulai Ulang) -->
+        <div class="w-full max-w-md flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 px-4">
+            <!-- Tombol Jeda / Lanjutkan (Muncul saat timer belum selesai) -->
+            <button type="button" id="btn-pause-resume" onclick="togglePause()" 
+                class="w-full sm:w-auto flex-1 py-3.5 px-6 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-semibold rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <svg id="icon-pause" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zM7 8a1 1 0 012 0v4a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v4a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                </svg>
+                <span id="text-pause-resume">Jeda</span>
+            </button>
+
+            <!-- Tombol Mulai Ulang / Reset (Selalu tersedia, dan menonjol di akhir) -->
+            <button type="button" id="btn-reset" onclick="resetTimer()" 
+                class="w-full sm:w-auto flex-1 py-3.5 px-6 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white font-semibold rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span>Mulai Ulang</span>
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // ==========================================
+        // VARIABEL STATE APLIKASI
+        // ==========================================
+        let totalSeconds = 0;
+        let remainingSeconds = 0;
+        let timerInterval = null;
+        let isPaused = false;
+        let isFinished = false;
+        let hasHours = false;
+
+        // Konteks Audio Web API (dibuat setelah interaksi pengguna)
+        let audioCtx = null;
+
+        // Referensi Elemen DOM
+        const setupView = document.getElementById('setup-view');
+        const timerView = document.getElementById('timer-view');
+        const timerDisplay = document.getElementById('timer-display');
+        const errorBox = document.getElementById('error-box');
+        const statusBadge = document.getElementById('status-badge');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        const timesUpLabel = document.getElementById('times-up-label');
+        const btnPauseResume = document.getElementById('btn-pause-resume');
+        const textPauseResume = document.getElementById('text-pause-resume');
+        const btnReset = document.getElementById('btn-reset');
+
+        // ==========================================
+        // SISTEM SUARA (WEB AUDIO API)
+        // ==========================================
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        /**
+         * Memainkan suara BEEP singkat untuk hitungan mundur 10 detik terakhir
+         */
+        function playCountdownBeep(secondsLeft) {
+            try {
+                initAudio();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                // Nada sedikit lebih tinggi pada 3 detik terakhir untuk ketegangan lomba
+                const freq = secondsLeft <= 3 ? 1046.5 : 880; // C6 atau A5
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+                // Amplop volume agar tidak terdengar klik/pecah
+                gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.5, audioCtx.currentTime + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.2);
+            } catch (e) {
+                console.error("Gagal memutar audio beep:", e);
+            }
+        }
+
+        /**
+         * Memainkan suara penanda WAKTU HABIS (panjang & tegas)
+         */
+        function playTimesUpAlarm() {
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+
+                // Membuat kombinasi dua frekuensi agar terdengar seperti bel/buzzer lomba yang jelas
+                const frequencies = [587.33, 880]; // D5 & A5
+                
+                frequencies.forEach(freq => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    // Durasi bunyi panjang 1.6 detik dengan fade out halus
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.6, now + 0.05);
+                    gain.gain.setValueAtTime(0.6, now + 1.0);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now);
+                    osc.stop(now + 1.85);
+                });
+            } catch (e) {
+                console.error("Gagal memutar alarm waktu habis:", e);
+            }
+        }
+
+        /**
+         * Fungsi untuk menguji suara pada halaman pengaturan
+         */
+        function testAudio() {
+            playCountdownBeep(5);
+            setTimeout(() => {
+                playTimesUpAlarm();
+            }, 400);
+        }
+
+        // ==========================================
+        // LOGIKA PENGATURAN & VALIDASI INPUT
+        // ==========================================
+        function formatInput(el) {
+            let val = parseInt(el.value, 10);
+            if (isNaN(val) || val < 0) val = 0;
+            if (el.id !== 'input-hours' && val > 59) val = 59;
+            if (el.id === 'input-hours' && val > 99) val = 99;
+            el.value = String(val).padStart(2, '0');
+        }
+
+        function setPreset(h, m, s) {
+            document.getElementById('input-hours').value = String(h).padStart(2, '0');
+            document.getElementById('input-minutes').value = String(m).padStart(2, '0');
+            document.getElementById('input-seconds').value = String(s).padStart(2, '0');
+            errorBox.classList.add('hidden');
+        }
+
+        // ==========================================
+        // KONTROL UTAMA TIMER
+        // ==========================================
+        function startTimer() {
+            const h = parseInt(document.getElementById('input-hours').value, 10) || 0;
+            const m = parseInt(document.getElementById('input-minutes').value, 10) || 0;
+            const s = parseInt(document.getElementById('input-seconds').value, 10) || 0;
+
+            totalSeconds = (h * 3600) + (m * 60) + s;
+
+            if (totalSeconds <= 0) {
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            errorBox.classList.add('hidden');
+            
+            // Aktifkan AudioContext saat tombol Start ditekan (syarat browser modern)
+            initAudio();
+
+            remainingSeconds = totalSeconds;
+            hasHours = h > 0;
+            isPaused = false;
+            isFinished = false;
+
+            // Reset tampilan visual timer ke kondisi awal (putih bersih di atas hitam)
+            resetVisualStates();
+            updateDisplay();
+
+            // Pindah dari tampilan pengaturan ke tampilan timer penuh
+            setupView.classList.add('hidden');
+            timerView.classList.remove('hidden');
+
+            // Cek jika user langsung mengatur waktu <= 10 detik sejak awal
+            checkWarningState();
+
+            // Mulai interval 1 detik yang akurat
+            runInterval();
+        }
+
+        function runInterval() {
+            clearInterval(timerInterval);
+            
+            // Menggunakan timestamp target agar tidak meleset walau tab sempat melambat
+            let expectedEndTime = Date.now() + (remainingSeconds * 1000);
+
+            timerInterval = setInterval(() => {
+                if (isPaused) {
+                    expectedEndTime = Date.now() + (remainingSeconds * 1000);
+                    return;
+                }
+
+                const now = Date.now();
+                const newRemaining = Math.max(0, Math.ceil((expectedEndTime - now) / 1000));
+
+                if (newRemaining !== remainingSeconds) {
+                    remainingSeconds = newRemaining;
+                    updateDisplay();
+
+                    if (remainingSeconds > 0) {
+                        checkWarningState();
+                    } else {
+                        handleTimerComplete();
+                    }
+                }
+            }, 100);
+        }
+
+        /**
+         * Memeriksa apakah waktu sisa <= 10 detik untuk mengaktifkan kedip merah & suara beep
+         */
+        function checkWarningState() {
+            if (remainingSeconds <= 10 && remainingSeconds > 0) {
+                // Aktifkan efek berkedip merah
+                timerDisplay.classList.remove('text-white');
+                timerDisplay.classList.add('blink-red');
+
+                // Ubah badge status menjadi peringatan
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-ping';
+                statusText.textContent = 'Waktu Hampir Habis';
+                statusText.classList.replace('text-zinc-300', 'text-red-400');
+
+                // Bunyikan beep setiap detik
+                playCountdownBeep(remainingSeconds);
+            }
+        }
+
+        /**
+         * Dipanggil tepat saat waktu mencapai 00:00
+         */
+        function handleTimerComplete() {
+            clearInterval(timerInterval);
+            isFinished = true;
+
+            // Hentikan animasi kedip, tetapkan warna merah solid
+            timerDisplay.classList.remove('blink-red', 'text-white');
+            timerDisplay.classList.add('text-red-500');
+
+            // Tampilkan label WAKTU HABIS
+            timesUpLabel.classList.remove('hidden');
+
+            // Perbarui badge status
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-600';
+            statusText.textContent = 'Selesai';
+            statusText.classList.replace('text-zinc-300', 'text-red-400');
+
+            // Bunyikan suara penanda waktu habis
+            playTimesUpAlarm();
+
+            // Sembunyikan tombol Jeda dan tonjolkan tombol Mulai Ulang
+            btnPauseResume.classList.add('hidden');
+            btnReset.className = 'w-full py-4 px-8 bg-white hover:bg-zinc-200 text-black font-bold text-lg rounded-2xl shadow-xl transition-all transform active:scale-95 flex items-center justify-center gap-2.5 cursor-pointer';
+        }
+
+        function updateDisplay() {
+            const hrs = Math.floor(remainingSeconds / 3600);
+            const mins = Math.floor((remainingSeconds % 3600) / 60);
+            const secs = remainingSeconds % 60;
+
+            const strMins = String(mins).padStart(2, '0');
+            const strSecs = String(secs).padStart(2, '0');
+
+            if (hasHours || hrs > 0) {
+                const strHrs = String(hrs).padStart(2, '0');
+                timerDisplay.textContent = `${strHrs}:${strMins}:${strSecs}`;
+                // Sesuaikan ukuran font jika ada jam (8 karakter) agar tidak meluber di layar kecil
+                timerDisplay.style.fontSize = 'clamp(3.2rem, 14vw, 14rem)';
+            } else {
+                timerDisplay.textContent = `${strMins}:${strSecs}`;
+                // Ukuran font maksimal untuk format MM:SS (5 karakter)
+                timerDisplay.style.fontSize = 'clamp(4.8rem, 20vw, 19rem)';
+            }
+        }
+
+        function togglePause() {
+            if (isFinished) return;
+            isPaused = !isPaused;
+
+            if (isPaused) {
+                textPauseResume.textContent = 'Lanjutkan';
+                btnPauseResume.classList.replace('bg-zinc-900', 'bg-emerald-600');
+                btnPauseResume.classList.replace('hover:bg-zinc-800', 'hover:bg-emerald-500');
+                btnPauseResume.classList.replace('border-zinc-700', 'border-emerald-500');
+                
+                // Hentikan sementara animasi kedip saat dijeda
+                if (remainingSeconds <= 10) {
+                    timerDisplay.classList.remove('blink-red');
+                    timerDisplay.classList.add('text-red-500');
+                }
+
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+                statusText.textContent = 'Dijeda';
+                statusText.className = 'text-xs sm:text-sm font-medium text-amber-400 tracking-wide uppercase';
+            } else {
+                textPauseResume.textContent = 'Jeda';
+                btnPauseResume.classList.replace('bg-emerald-600', 'bg-zinc-900');
+                btnPauseResume.classList.replace('hover:bg-emerald-500', 'hover:bg-zinc-800');
+                btnPauseResume.classList.replace('border-emerald-500', 'border-zinc-700');
+
+                if (remainingSeconds <= 10) {
+                    timerDisplay.classList.remove('text-red-500');
+                    timerDisplay.classList.add('blink-red');
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-red-500 animate-ping';
+                    statusText.textContent = 'Waktu Hampir Habis';
+                    statusText.className = 'text-xs sm:text-sm font-medium text-red-400 tracking-wide uppercase';
+                } else {
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+                    statusText.textContent = 'Waktu Berjalan';
+                    statusText.className = 'text-xs sm:text-sm font-medium text-zinc-300 tracking-wide uppercase';
+                }
+            }
+        }
+
+        /**
+         * Mengembalikan aplikasi ke tampilan pengaturan awal (Mulai Ulang)
+         */
+        function resetTimer() {
+            clearInterval(timerInterval);
+            isPaused = false;
+            isFinished = false;
+
+            timerView.classList.add('hidden');
+            setupView.classList.remove('hidden');
+            resetVisualStates();
+        }
+
+        function resetVisualStates() {
+            timerDisplay.classList.remove('blink-red', 'text-red-500');
+            timerDisplay.classList.add('text-white');
+            timesUpLabel.classList.add('hidden');
+
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse';
+            statusText.textContent = 'Waktu Berjalan';
+            statusText.className = 'text-xs sm:text-sm font-medium text-zinc-300 tracking-wide uppercase';
+
+            btnPauseResume.classList.remove('hidden');
+            textPauseResume.textContent = 'Jeda';
+            btnPauseResume.className = 'w-full sm:w-auto flex-1 py-3.5 px-6 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white font-semibold rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer';
+
+            btnReset.className = 'w-full sm:w-auto flex-1 py-3.5 px-6 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white font-semibold rounded-2xl transition-all flex items-center justify-center gap-2 cursor-pointer';
+        }
+
+        /**
+         * Fitur Layar Penuh (Fullscreen) untuk proyektor/layar panggung lomba
+         */
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        // Dukungan tombol Enter di halaman pengaturan untuk langsung memulai
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !setupView.classList.contains('hidden')) {
+                startTimer();
+            }
+        });
+    </script>
+</body>
+</html>
